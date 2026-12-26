@@ -13,3 +13,5 @@ Containern visade status `Up` och loggade att Memos startade på port `5230`.
 Testet använde SQLite. Det verifierar inte OKD:s slumpmässiga UID,
 persistent lagring eller PostgreSQL-anslutningen. Dessa kontroller görs
 i klustret.
+
+Jag ändrade TZ från Europe/Stockholm till UTC och pushade ändringen. Argo CD synkade automatiskt. ConfigMap:ens hash-baserade namn ändrades, vilket ändrade Deploymentens pod-template och startade en ny Memos-podd. Med en vanlig ConfigMap med fast namn skulle podden inte startas om automatiskt när configvärdet ändrades.
