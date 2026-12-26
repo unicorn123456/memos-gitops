@@ -15,6 +15,10 @@ kind: Service
 metadata:
   name: memos-db
 spec:
+  clusterIP: None
+  selector:
+    app: memos-db
+spec:
   selector:
     app: memos-db
   ports:
