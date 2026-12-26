@@ -18,9 +18,6 @@ spec:
   clusterIP: None
   selector:
     app: memos-db
-spec:
-  selector:
-    app: memos-db
   ports:
     - name: postgresql
       port: 5432
