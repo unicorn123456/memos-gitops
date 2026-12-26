@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - app.yaml
+  - postgres.yaml
+images:
+  - name: ghcr.io/usememos/memos
+    newTag: 26.11.2
+configMapGenerator:
+  - name: memos-config
+    literals:
+      - MEMOS_DRIVER=postgres
+      - MEMOS_PORT=5230
+      - MEMOS_INSTANCE_URL=https://memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
+      - TZ=Europe/Stockholm
