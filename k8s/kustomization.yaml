@@ -13,4 +13,4 @@ configMapGenerator:
       - MEMOS_DRIVER=postgres
       - MEMOS_PORT=5230
       - MEMOS_INSTANCE_URL=https://memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
-      - TZ=Europe/Stockholm
+      - TZ=UTC
