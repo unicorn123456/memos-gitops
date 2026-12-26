@@ -30,7 +30,6 @@ spec:
       securityContext:
         runAsNonRoot: true
         fsGroup: 1001330000
-        fsGroup: 1001330000
         supplementalGroups:
           - 1001330000
         seccompProfile:
