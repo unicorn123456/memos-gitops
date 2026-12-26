@@ -1,0 +1,112 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: memos-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: gp3-csi
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: memos
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: memos
+  template:
+    metadata:
+      labels:
+        app: memos
+    spec:
+      # UID lämnas till OKD. fsGroup ligger inom namespace-range.
+      securityContext:
+        fsGroup: 1001330000
+        supplementalGroups:
+          - 1001330000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: memos
+          image: ghcr.io/usememos/memos:26.11.2
+          ports:
+            - name: http
+              containerPort: 5230
+          envFrom:
+            - configMapRef:
+                name: memos-config
+          env:
+            - name: MEMOS_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: memos-secret
+                  key: MEMOS_DSN
+          volumeMounts:
+            - name: data
+              mountPath: /var/opt/memos
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: memos-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: memos
+spec:
+  selector:
+    app: memos
+  ports:
+    - name: http
+      port: 5230
+      targetPort: http
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: memos
+spec:
+  host: memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
+  to:
+    kind: Service
+    name: memos
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
