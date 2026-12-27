@@ -6,7 +6,7 @@ resources:
   - postgres.yaml
 images:
   - name: ghcr.io/usememos/memos
-    newTag: 26.11.2
+    newTag: 0.0.0
 configMapGenerator:
   - name: memos-config
     literals:
