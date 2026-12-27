@@ -21,18 +21,11 @@ I detta repo används namespace `student-ikbal-ismail-lerniastudent-se`.
 
 Om du använder ett annat namespace ändrar du:
 
-- `metadata.namespace`, `spec.project` och `destination.namespace` i `argocd/application.yaml`.
-- `namespace` och `MEMOS_INSTANCE_URL` i `k8s/kustomization.yaml`.
-- Route host i `k8s/app.yaml`.
-- `repoURL` om du använder en egen fork.
-
-Kontrollera även `fsGroup` i `k8s/app.yaml` och `k8s/postgres.yaml`. Värdet `1001330000` gäller för det nuvarande namespace och ska inte återanvändas utan kontroll i ett annat namespace.
-
-För ditt namespace är webbadressen:
-
-```text
-https://memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se/
-```
+Namespace/Argo CD-projekt: student-ikbal-ismail-lerniastudent-se
+repoURL: https://github.com/unicorn123456/memos-gitops.git
+MEMOS_INSTANCE_URL: https://memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
+Route host: memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
+fsGroup: 1001330000
 
 ## 3. Skapa Secret
 
