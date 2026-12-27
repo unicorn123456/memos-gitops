@@ -15,3 +15,5 @@ persistent lagring eller PostgreSQL-anslutningen. Dessa kontroller görs
 i klustret.
 
 Jag ändrade TZ från Europe/Stockholm till UTC och pushade ändringen. Argo CD synkade automatiskt. ConfigMap:ens hash-baserade namn ändrades, vilket ändrade Deploymentens pod-template och startade en ny Memos-podd. Med en vanlig ConfigMap med fast namn skulle podden inte startas om automatiskt när configvärdet ändrades.
+
+Jag ändrade Deployment memos från en till noll repliker direkt i klustret med oc scale för att testa Argo CD:s självläkning. Jag återställde inte skalningen manuellt. Vid första kontrollen cirka en minut senare visade Deployment 1/1, en ny Memos-podd var Running, och Application visade Synced och Healthy. Argo CD:s automatiska sync återställde alltså antalet repliker. Applikationen var tillfälligt otillgänglig under testet
