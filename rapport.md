@@ -7,8 +7,16 @@ GitOps-repo och skapar resurserna i OKD. Memos och PostgreSQL använder egna
 PVC:er. Databasen har ingen Route. Hemligheter skapas direkt i klustret och
 finns inte i Git.
 
-[Infoga ett kort Mermaid-diagram över GitOps-repo → Argo CD → OKD samt
-användare → Route → Memos → PostgreSQL.]
+flowchart LR
+  U[Användare] --> R[Route med TLS]
+  R --> M[Memos]
+  G[GitOps-repo] --> A[Argo CD]
+  A --> N[OKD-namespace]
+  N --> M
+  N --> DB[PostgreSQL]
+  M --> DB
+  M --> P1[(Memos PVC)]
+  DB --> P2[(Databas-PVC)]
 
 ## Tekniska val
 Jag valde gp3-csi eftersom det är standard StorageClass. Jag använder en replika
@@ -45,9 +53,7 @@ manifest unknown, eftersom taggen inte finns. Felet åtgärdades med revert-comm
 2afed2b. Det hade kunnat stoppas genom att kontrollera imagetaggen före push.
 
 ## Automatisk CI/CD
-Just nu väljer jag imagetagg manuellt i Git. Det kan automatiseras, men
-automatisk driftsättning kräver säkerhetskopiering och en plan för
-databas-migreringar.
+För att automatisera uppdateringarna skulle ett arbetsflöde i GitOps-repot kunna bevaka Memos releaser, hämta den nya imagetaggen och öppna en pull request som uppdaterar versionen. Efter granskning och merge skulle Argo CD driftsätta ändringen. Tredjeparts-CI ska inte ha inloggningsuppgifter till klustret. Automatiska uppgraderingar är inte alltid bra eftersom databas-migreringar inte alltid kan backas. Därför behövs tester, säkerhetskopiering och en separat rollbackstrategi.
 
 ## Uppgift 2.1 – Lokal imagekontroll
 
@@ -70,3 +76,8 @@ Jag ändrade Deployment memos från en till noll repliker direkt i klustret med 
 3.2: Uppgradering från 26.11.2 till 26.11.3 genomfördes i branchen upgrade-memos-26.11.3 och PR #1. Merge-commiten var 9aef7cd. Den nya imagen och den kvarvarande testanteckningen kontrollerades.
 3.3: Rollback genomfördes med git revert -m 1 --no-edit 9aef7cd, vilket skapade commit 6da3456. Argo CD synkade därefter tillbaka till image 26.11.2. git revert backar Git-konfigurationen, men inte databasinnehåll eller en eventuell databas-schemaändring.
 3.5 – incidentrapport: Commit ab913db införde avsiktligt imagetaggen 0.0.0. Routern visade att applikationen inte var tillgänglig, podden visade 0/1 ImagePullBackOff, och Argo CD visade först Synced/Progressing och senare Degraded. Med oc get application, oc get pods, oc describe pod och oc get events hittades orsaken: registret svarade “manifest unknown”, eftersom taggen inte finns. Felet åtgärdades med revert-commit 2afed2b. Felet hade kunnat stoppas genom att kontrollera att imagetaggen finns i registret före push.
+
+Länkar:
+* [PR #1 – uppgradering](https://github.com/unicorn123456/memos-gitops/pull/1)
+* [Incidentcommit ab913db ](https://github.com/unicorn123456/memos-gitops/commit/ab913dbe73ed21fd550170bd77321267c97fdf84)
+* [Rollbackcommit 6da3456](https://github.com/unicorn123456/memos-gitops/commit/6da3456b06ef27c6b5ca8cfa0a958f8316753a9e)
