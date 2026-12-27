@@ -21,11 +21,11 @@ I detta repo används namespace `student-ikbal-ismail-lerniastudent-se`.
 
 Om du använder ett annat namespace ändrar du:
 
-Namespace/Argo CD-projekt: student-ikbal-ismail-lerniastudent-se
-repoURL: https://github.com/unicorn123456/memos-gitops.git
-MEMOS_INSTANCE_URL: https://memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
-Route host: memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
-fsGroup: 1001330000
+- Namespace/Argo CD-projekt: student-ikbal-ismail-lerniastudent-se
+- repoURL: https://github.com/unicorn123456/memos-gitops.git
+- MEMOS_INSTANCE_URL: https://memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
+- Route host: memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
+- fsGroup: 1001330000
 
 ## 3. Skapa Secret
 
