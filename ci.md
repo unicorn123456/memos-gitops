@@ -24,6 +24,9 @@ flowchart LR
   F --> I[build-push]
   I --> M[merge-images]
   M --> X[Publicera image-taggar]
+  I --> M[merge-images]
+  M --> X[Publicera image-taggar]
+```
 
 Binärvägen är prepare + build-frontend → build-binaries → checksums → release.
 Imagevägen är prepare + build-frontend → build-push → merge-images.
