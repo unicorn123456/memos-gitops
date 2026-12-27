@@ -2,99 +2,137 @@
 
 Jag har granskat Memos vid commit `0146bafb6a1820c98aa0d482f4237f3068bc0d08`.
 
-## 1.1 Flöde
+## 1.1 Flödet
 
-Backend Tests och Frontend Tests startar vid push till `main` och pull request
-mot `main`. Deras `paths`-filter gäller bara pull requests. Upgrade Smoke
-startar vid relevanta pull requests, manuellt eller när Release anropar det.
-Release startas av en giltig release-tagg eller `workflow_dispatch`.
+[Backend Tests][backend] och [Frontend Tests][frontend] startar vid push till
+`main` och pull request mot `main`. Deras `paths`-filter gäller bara pull
+requests. [Upgrade Smoke][upgrade] kan anropas av Release, startas manuellt
+eller köras vid relevant pull request. [Release][release] startas av push av
+en tagg som matchar mönstret eller manuellt med `workflow_dispatch`.
 
 ```mermaid
-flowchart LR
+flowchart TD
   PR[Pull request] --> BT[Backend Tests]
   PR --> FT[Frontend Tests]
   PR -->|relevanta filer| US[Upgrade Smoke]
   PUSH[Push till main] --> BT
   PUSH --> FT
-  TAG[Release-tagg] --> REL[Release]
-  REL --> P[prepare]
-  REL --> U[upgrade-smoke]
+```
+
+Upgrade Smoke har jobben `migration-upgrade`, `release-smoke` och `entrypoint`.
+
+Vid release ser beroendena mellan jobben ut så här:
+
+```mermaid
+flowchart TD
+  TAG[Release-tagg] --> R[Release]
+  R --> P[prepare]
+  R --> U[upgrade-smoke]
   P --> F[build-frontend]
   U --> F
-  F --> I[build-push]
-  I --> M[merge-images]
-  M --> X[Publicera image-taggar]
-  I --> M[merge-images]
+  P --> B[build-binaries]
+  F --> B
+  P --> C[checksums]
+  B --> C
+  P --> G[GitHub Release]
+  B --> G
+  C --> G
+  P --> I[build-push]
+  F --> I
+  P --> M[merge-images]
+  I --> M
   M --> X[Publicera image-taggar]
 ```
 
-Binärvägen är prepare + build-frontend → build-binaries → checksums → release.
-Imagevägen är prepare + build-frontend → build-push → merge-images.
-Vid manuell Release publiceras varken GitHub Release eller containerimagen.
+Vid manuell Release publiceras varken GitHub Release eller containerimagen,
+eftersom dessa jobb har ett `if`-villkor.
 
 ## 1.2 Arbetsflödena
 
-- Backend Tests: static-checks kontrollerar beroenden och kod med
-    go mod tidy, go fix och golangci-lint. tests har grupperna store,
-    server, internal och other. Tester och race detector fångar funktionella
-    fel och samtidighetsproblem.
-- Frontend Tests: lint, build och offline kontrollerar lintning,
-    enhetstester, produktionsbygge och webbläsarfunktioner.
-- Upgrade Smoke: testar installation, migration och uppgradering för SQLite,
-    MySQL, MariaDB och PostgreSQL. Den testar även release-imagen och entrypointen.
-- Release: prepare läser versionen. Övriga jobb bygger frontend, binärer,
-    checksummor och Linux-images samt publicerar GitHub Release och image-taggar.
+- **Backend:** [statiska kontroller][backend-checks] kör `go mod tidy`,
+  `go fix` och `golangci-lint`. `tests` har grupperna `store`, `server`,
+  `internal` och `other`. Tester, race detector och servertester fångar
+  funktionella fel, samtidighetsproblem och routerfel.
+- **Frontend:** [lint][frontend-lint] kör kodgranskning och enhetstester,
+  [build][frontend-build] skapar produktionsbygget och [offline][frontend-offline]
+  kör webbläsar- och offline-tester.
+- **Upgrade Smoke:** testar installation, migration och uppgradering för
+  SQLite, MySQL, MariaDB och PostgreSQL. Den testar även release-imagen och
+  entrypointens hantering av hemligheter.
+- **Release:** `prepare` läser versionsinformation. Därefter byggs frontend,
+  binärer och containerimages. `checksums` skapar SHA-256-summor, `release`
+  publicerar GitHub Release och `merge-images` skapar image-taggarna.
 
-Ett misslyckat jobb gör workflowet misslyckat. Beroende jobb via needs
-hoppar över, men oberoende jobb kan fortsätta. fail-fast: false betyder bara
-att övriga matrix-jobb får fortsätta.
+Om ett jobb misslyckas blir workflowet misslyckat. Jobb som beror på det via
+`needs` hoppar över, men oberoende jobb kan fortsätta. `fail-fast: false`
+betyder att övriga matrix-jobb får fortsätta.
 
-Release använder contents: read som standard, contents: write för GitHub
-Release och packages: write för images. Docker Hub använder
-DOCKER_HUB_USERNAME och DOCKER_HUB_TOKEN. GHCR använder github.actor
-och github.token. Backend- och frontend-workflowen saknar egen
-permissions-sektion.
+Release använder [standardbehörigheten][release-permissions] `contents: read`.
+GitHub Release får `contents: write` och image-jobben `packages: write`.
+Docker Hub använder hemligheterna `DOCKER_HUB_USERNAME` och
+`DOCKER_HUB_TOKEN`, medan [GHCR][release-ghcr] använder `github.actor` och
+`github.token`. Backend- och frontend-workflowen saknar egen
+`permissions`-sektion.
 
-Image-taggen kommer från release-taggen via release_version.sh. COMMIT
-sparas i binärens versionsinformation, men image-taggen är inte commit-SHA.
-En digest identifierar bildens exakta innehåll.
+Image-taggen härleds från release-taggen med [release_version.sh][version-parse].
+För stabila releaser kan serie- och `stable`-taggar också skapas. `COMMIT`
+sparas i binärens versionsinformation, men image-taggen är **inte** commit-SHA.
+En [digest][version-tags] identifierar bildens exakta innehåll, inte direkt
+vilken källkodsch-commit som användes.
 
 ## 1.3 Dockerfilen
 
-backend hämtar Go-beroenden och bygger Memos-binären. monolithic är den
-färdiga körmiljön med Alpine, binären, entrypoint och nödvändiga bibliotek.
-Go-verktyg, källkod och byggcache följer inte med i den färdiga imagen.
+[Dockerfile][dockerfile] har två steg. `backend` är byggmiljön som hämtar
+beroenden och bygger Memos-binären. `monolithic` är den färdiga, mindre
+körmiljön med Alpine, binären, entrypoint och nödvändiga bibliotek.
 
-go.mod och go.sum kopieras före källkoden så att beroendelagret kan
-cachelagras. Dockerfilen anger USER root, men entrypointen växlar normalt
-till UID 10001. Med OKD:s tilldelade icke-root-UID måste datakatalogen redan
-vara skrivbar. VOLUME skapar inte persistent lagring; det krävs en PVC.
+Go-verktyg, källkod och byggcache behöver inte följa med i den färdiga imagen.
+Att [go.mod och go.sum kopieras först][docker-copy] gör att beroendelagret kan
+cachelagras när endast källkoden ändras. Frontend måste byggas före Go-bygget
+så att statiska filer finns tillgängliga.
 
-## 1.4 CI och CD
+Dockerfilen anger [USER root][docker-user]. Om entrypointen startas som root
+ändras ägarskapet och processen körs vidare som UID/GID `10001`. Med OKD:s
+tilldelade icke-root-UID hoppas root-grenen över, och datakatalogen måste redan
+vara skrivbar. [VOLUME][docker-volume] skapar inte persistent lagring i
+Kubernetes; det krävs en PVC.
 
-CI testar och bygger koden. Continuous Delivery kan kräva ett manuellt
-driftsättningsbeslut. Continuous Deployment driftsätter godkända ändringar
-automatiskt.
+## 1.4 Var slutar CI och var börjar CD?
 
-Memos CI slutar vid en publicerad image. Min CD börjar med GitOps-repo och
-Argo CD. Min lösning kräver dessutom Kubernetes-manifest, PostgreSQL, lagring,
-hemligheter och Route. Projektets CI ska inte ha klusterinloggning eftersom
-det bryter mot minsta behörighet.
-## 1.5 Förbättringar
+CI testar och bygger koden. Continuous Delivery innebär att resultatet kan
+driftsättas, men ett manuellt beslut kan krävas. Continuous Deployment
+driftsätter godkända ändringar automatiskt.
 
-    SHA-pinna GitHub Actions. Problem: versions-taggar kan flyttas. Lösning:
-    full commit-SHA. Kostnad: mer underhåll.
-    Ange explicita minsta permissions. Problem: standardvärdet beror på
-    repoinställningen. Lösning: explicit minsta behörighet. Kostnad: lite
-    kontroll och underhåll.
+Memos CI slutar vid en publicerad image. Min CD börjar med mitt GitOps-repo
+och Argo CD. Min lösning kräver dessutom Kubernetes-manifest, PostgreSQL,
+lagring, hemligheter och Route. Projektets CI ska inte ha klusterinloggning
+eftersom det bryter mot minsta behörighet.
 
-## Källor
+## 1.5 Förbättringsförslag
 
-- [Backend Tests](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/backend-tests.yml)
-- [Frontend Tests](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml)
-- [Upgrade Smoke](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/upgrade-smoke.yml)
-- [Release](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml)
-- [Dockerfile](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile)
-- [entrypoint.sh](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/entrypoint.sh)
-- [release_version.sh](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/release_version.sh)
+1. **SHA-pinna GitHub Actions.** Problem: versions-taggar kan flyttas till en
+   annan commit. Lösning: använd full commit-SHA. Kostnad: mer underhåll.
+2. **Ange explicita minsta `permissions`.** Problem: standardvärdet beror på
+   repoinställningen. Lösning: ange endast nödvändiga behörigheter och testa
+   workflowen. Kostnad: lite kontroll och underhåll.
 
+[backend]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/backend-tests.yml#L3
+[backend-checks]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/backend-tests.yml#L22
+[frontend]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L3
+[frontend-lint]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L19
+[frontend-build]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L37
+[frontend-offline]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L51
+[upgrade]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/upgrade-smoke.yml#L12
+[release]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L3
+[release-prepare]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L27
+[release-permissions]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L15
+[release-dockerhub]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L264
+[release-ghcr]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L272
+[version-parse]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/release_version.sh#L8
+[version-tags]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/release_version.sh#L97
+[dockerfile]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile
+[docker-copy]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L8
+[docker-build]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L22
+[docker-user]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L44
+[docker-volume]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L50
+[entrypoint]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/entrypoint.sh#L10
