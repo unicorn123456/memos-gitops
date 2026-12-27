@@ -15,17 +15,17 @@ git clone https://github.com/unicorn123456/memos-gitops.git
 cd memos-gitops
 ```
 
-## 2. Anpassa konfigurationen
+## 2. Värden för denna installation
 
-I detta repo används namespace `student-ikbal-ismail-lerniastudent-se`.
+Namespace och Argo CD-projekt: `student-ikbal-ismail-lerniastudent-se`  
+repoURL: `https://github.com/unicorn123456/memos-gitops.git`  
+MEMOS_INSTANCE_URL: `https://memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se`  
+Route host: `memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se`  
+fsGroup: `1001330000`
 
-Om du använder ett annat namespace ändrar du:
-
-- Namespace/Argo CD-projekt: student-ikbal-ismail-lerniastudent-se
-- repoURL: https://github.com/unicorn123456/memos-gitops.git
-- MEMOS_INSTANCE_URL: https://memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
-- Route host: memos-student-ikbal-ismail-lerniastudent-se.apps.okd.cloud2.se
-- fsGroup: 1001330000
+Om du installerar i ett annat namespace måste namespace, Route, MEMOS_INSTANCE_URL
+och fsGroup kontrolleras och ändras vid behov. repoURL ändras endast om du
+använder en egen fork.
 
 ## 3. Skapa Secret
 
