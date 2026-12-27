@@ -1,29 +1,54 @@
 # Memos GitOps
 
-Detta repository innehåller GitOps-manifest, genomgång av Memos CI
-samt dokumentation av driftsättningen i kursens OKD-kluster.
+Driftsätter Memos och PostgreSQL i OKD med Kustomize och Argo CD.
 
-- `ci.md` – förklaring av projektets CI
-- `rapport.md` – tekniska val, tester och resultat
-- `argocd/` – Argo CD Application
-- `k8s/` – Kustomize-manifest
+## Förberedelser
 
-## Uppgift 2.1 – Lokal imagekontroll
+- Logga in med `oc` och välj ett tomt namespace.
+- Kontrollera att Argo CD-projektet har samma namn som namespace och tillåter repot och destinationen.
+- StorageClass `gp3-csi` måste finnas.
 
-Jag testade imagen `ghcr.io/usememos/memos:26.11.2` med Podman eftersom
-Docker saknades på VM:en.
+## Installation
 
-Första försöket med OKD:s exempel-UID `1000700000` kunde inte starta på
-grund av Podmans UID/GID-mappning i rootless-miljön. Containern startade
-alltså inte och felet berodde inte på Memos.
+1. Klona repot. Ersätt `student-ikbal-ismail-lerniastudent-se` med ditt namespace i:
+   - `argocd/application.yaml`
+   - `k8s/kustomization.yaml`
+   - `k8s/app.yaml`
 
-Därefter testade jag imagen med UID/GID `10001:10001`, borttagna
-capabilities och `no-new-privileges`. Containern visade status `Up` och
-loggade att Memos `26.11.2` startade på port `5230`. Datakatalogen var
-`/var/opt/memos`. Testcontainern togs bort efteråt.
+   Uppdatera även Route-host och `MEMOS_INSTANCE_URL`. Ändra `repoURL` om du använder en egen fork.
 
-Testet visar att imagen kan starta lokalt med användare `10001`. Det
-verifierar inte OKD:s slumpmässiga UID, persistent lagring eller
-PostgreSQL-anslutningen. Dessa kontroller görs i klustret. Det lokala
-testet använde SQLite, medan den färdiga driftsättningen ska använda
-PostgreSQL.
+2. Skapa Secret utanför repot:
+
+   ```bash
+   export NS=mitt-namespace
+   umask 077
+   DBPASS="$(openssl rand -hex 32)"
+   printf 'POSTGRES_USER=memos\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=memos\nMEMOS_DSN=postgres://memos:%s@memos-db:5432/memos?sslmode=disable\n' "$DBPASS" "$DBPASS" > ../hemligt.env
+   chmod 600 ../hemligt.env
+   oc create secret generic memos-secret -n "$NS" --from-env-file=../hemligt.env
+   unset DBPASS
+   ```
+
+3. Kontrollera manifesten:
+
+   ```bash
+   oc kustomize k8s >/dev/null
+   ```
+
+4. Låt Argo CD skapa resurserna:
+
+   ```bash
+   oc apply -f argocd/application.yaml
+   ```
+
+   Använd inte `oc apply -f k8s`; Argo CD ansvarar för dessa resurser.
+
+5. Kontrollera driften:
+
+   ```bash
+   oc get application memos -n "$NS"
+   oc get pods,pvc -n "$NS"
+   oc get route memos -n "$NS"
+   ```
+
+   Vänta på `Synced/Healthy`, `Running` och `Bound`. Öppna Route med HTTPS och skapa Memos administratörskonto direkt. Spara inga lösenord i Git.
