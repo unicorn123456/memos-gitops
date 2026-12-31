@@ -116,26 +116,26 @@ eftersom det bryter mot minsta behörighet.
    repoinställningen. Lösning: ange endast nödvändiga behörigheter och testa
    workflowen. Kostnad: lite kontroll och underhåll.
 
-- [backend]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/backend-tests.yml#L3
-- [backend-checks]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/backend-tests.yml#L22
-- [frontend]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L3
-- [frontend-lint]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L19
-- [frontend-build]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L37
-- [frontend-offline]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L51
-- [upgrade]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/upgrade-smoke.yml#L12
-- [release]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L3
-- [release-prepare]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L27
-- [release-permissions]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L15
-- [release-dockerhub]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L264
-- [release-ghcr]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L272
-- [version-parse]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/release_version.sh#L8
-- [version-tags]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/release_version.sh#L97
-- [dockerfile]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile
-- [docker-copy]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L8
-- [docker-build]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L22
-- [docker-user]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L44
-- [docker-volume]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L50
-- [entrypoint]: https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/entrypoint.sh#L10
+- [Backend Tests – triggers](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/backend-tests.yml#L3)
+- [Backend Tests – statiska kontroller](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/backend-tests.yml#L22)
+- [Frontend Tests – triggers](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L3)
+- [Frontend Tests – lint](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L19)
+- [Frontend Tests – build](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L37)
+- [Frontend Tests – offline](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/frontend-tests.yml#L51)
+- [Upgrade Smoke – workflow_call](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/upgrade-smoke.yml#L12)
+- [Release – triggers](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L3)
+- [Release – prepare](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L27)
+- [Release – permissions](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L15)
+- [Release – Docker Hub](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L264)
+- [Release – GHCR](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/.github/workflows/release.yml#L272)
+- [release_version.sh – parse_release_tag](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/release_version.sh#L8)
+- [release_version.sh – image-tags](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/release_version.sh#L97)
+- [Dockerfile](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile)
+- [Dockerfile – dependency files](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L8)
+- [Dockerfile – go build](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L22)
+- [Dockerfile – USER root](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L44)
+- [Dockerfile – VOLUME](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/Dockerfile#L50)
+- [entrypoint.sh](https://github.com/usememos/memos/blob/0146bafb6a1820c98aa0d482f4237f3068bc0d08/scripts/entrypoint.sh#L10)
 
 ## Källor
 
